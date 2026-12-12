@@ -5,7 +5,6 @@ use thiserror::Error;
 
 #[derive(Error, Debug, PartialEq, Clone)]
 pub enum ParseError {
-
     // {0} is a placeholder for the value ingested by the variable
     #[error("unknown command: {0}")]
     UnknownCommand(String), // Name of the unknown command
