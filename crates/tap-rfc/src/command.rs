@@ -49,7 +49,6 @@ fn no_args(args: &str, name: &str, cmd: Command) -> Result<Command, ParseError> 
     }
 }
 
-
 // Command with one argument (MOVE, TAKE, ...): 'build' is the variable of constructor.
 fn one_arg(args: &str, name: &str, build: fn(String) -> Command) -> Result<Command, ParseError> {
     if args.is_empty() {
@@ -178,31 +177,67 @@ mod tests {
         assert_eq!("LOOK".parse::<Command>(), Ok(Command::Look));
         assert_eq!("look".parse::<Command>(), Ok(Command::Look));
         assert_eq!("look\n\r".parse::<Command>(), Ok(Command::Look));
-        assert_eq!("lo\nok\r".parse::<Command>(), Err(ParseError::NonPrintableCharacter));
+        assert_eq!(
+            "lo\nok\r".parse::<Command>(),
+            Err(ParseError::NonPrintableCharacter)
+        );
         assert_eq!("\r\n\n\n\r".parse::<Command>(), Err(ParseError::EmptyLine));
     }
 
     #[test]
     fn parse_move() {
-        assert_eq!("move".parse::<Command>(), Err(ParseError::MissingArgument("MOVE".to_string())));
-        assert_eq!("MOVE".parse::<Command>(), Err(ParseError::MissingArgument("MOVE".to_string())));
-        assert_eq!("MOVE NORTH".parse::<Command>(), Ok(Command::Move("NORTH".to_string())));
-        assert_eq!("MOVE SOUTH\n\n\n\n\r".parse::<Command>(), Ok(Command::Move("SOUTH".to_string())));
-        assert_eq!("M\nOVE SOUTH\n\n\n\n\r".parse::<Command>(), Err(ParseError::NonPrintableCharacter));
-        assert_eq!("\rMOVE\n\n\n\r".parse::<Command>(), Err(ParseError::MissingArgument("MOVE".to_string())));
+        assert_eq!(
+            "move".parse::<Command>(),
+            Err(ParseError::MissingArgument("MOVE".to_string()))
+        );
+        assert_eq!(
+            "MOVE".parse::<Command>(),
+            Err(ParseError::MissingArgument("MOVE".to_string()))
+        );
+        assert_eq!(
+            "MOVE NORTH".parse::<Command>(),
+            Ok(Command::Move("NORTH".to_string()))
+        );
+        assert_eq!(
+            "MOVE SOUTH\n\n\n\n\r".parse::<Command>(),
+            Ok(Command::Move("SOUTH".to_string()))
+        );
+        assert_eq!(
+            "M\nOVE SOUTH\n\n\n\n\r".parse::<Command>(),
+            Err(ParseError::NonPrintableCharacter)
+        );
+        assert_eq!(
+            "\rMOVE\n\n\n\r".parse::<Command>(),
+            Err(ParseError::MissingArgument("MOVE".to_string()))
+        );
     }
 
     #[test]
     fn rejects_unknown_command() {
-        assert_eq!("DANCE".parse::<Command>(), Err(ParseError::UnknownCommand("DANCE".to_string())));
-        assert_eq!("dance now".parse::<Command>(), Err(ParseError::UnknownCommand("dance".to_string())));
+        assert_eq!(
+            "DANCE".parse::<Command>(),
+            Err(ParseError::UnknownCommand("DANCE".to_string()))
+        );
+        assert_eq!(
+            "dance now".parse::<Command>(),
+            Err(ParseError::UnknownCommand("dance".to_string()))
+        );
     }
 
     #[test]
     fn rejects_argument_on_no_arg_commands() {
-        assert_eq!("LOOK banana".parse::<Command>(), Err(ParseError::UnexpectedArgument("LOOK".to_string())));
-        assert_eq!("QUIT now".parse::<Command>(), Err(ParseError::UnexpectedArgument("QUIT".to_string())));
-        assert_eq!("WHO me".parse::<Command>(), Err(ParseError::UnexpectedArgument("WHO".to_string())));
+        assert_eq!(
+            "LOOK banana".parse::<Command>(),
+            Err(ParseError::UnexpectedArgument("LOOK".to_string()))
+        );
+        assert_eq!(
+            "QUIT now".parse::<Command>(),
+            Err(ParseError::UnexpectedArgument("QUIT".to_string()))
+        );
+        assert_eq!(
+            "WHO me".parse::<Command>(),
+            Err(ParseError::UnexpectedArgument("WHO".to_string()))
+        );
     }
 
     #[test]
@@ -217,33 +252,78 @@ mod tests {
     #[test]
     fn keeps_argument_case_and_spaces() {
         // The parser must not change what the player wrote.
-        assert_eq!("TAKE Healing Potion".parse::<Command>(), Ok(Command::Take("Healing Potion".to_string())));
-        assert_eq!("take Healing Potion".parse::<Command>(), Ok(Command::Take("Healing Potion".to_string())));
-        assert_eq!("CONNECT Alice".parse::<Command>(), Ok(Command::Connect("Alice".to_string())));
+        assert_eq!(
+            "TAKE Healing Potion".parse::<Command>(),
+            Ok(Command::Take("Healing Potion".to_string()))
+        );
+        assert_eq!(
+            "take Healing Potion".parse::<Command>(),
+            Ok(Command::Take("Healing Potion".to_string()))
+        );
+        assert_eq!(
+            "CONNECT Alice".parse::<Command>(),
+            Ok(Command::Connect("Alice".to_string()))
+        );
     }
 
     #[test]
     fn rejects_missing_argument() {
-        assert_eq!("TAKE".parse::<Command>(), Err(ParseError::MissingArgument("TAKE".to_string())));
-        assert_eq!("CONNECT".parse::<Command>(), Err(ParseError::MissingArgument("CONNECT".to_string())));
-        assert_eq!("ATTACK".parse::<Command>(), Err(ParseError::MissingArgument("ATTACK".to_string())));
+        assert_eq!(
+            "TAKE".parse::<Command>(),
+            Err(ParseError::MissingArgument("TAKE".to_string()))
+        );
+        assert_eq!(
+            "CONNECT".parse::<Command>(),
+            Err(ParseError::MissingArgument("CONNECT".to_string()))
+        );
+        assert_eq!(
+            "ATTACK".parse::<Command>(),
+            Err(ParseError::MissingArgument("ATTACK".to_string()))
+        );
     }
 
     #[test]
     fn parses_group() {
-        assert_eq!("GROUP CREATE".parse::<Command>(), Ok(Command::Group(GroupAction::Create)));
-        assert_eq!("group leave".parse::<Command>(), Ok(Command::Group(GroupAction::Leave)));
-        assert_eq!("GROUP INVITE bob".parse::<Command>(), Ok(Command::Group(GroupAction::Invite("bob".to_string()))));
-        assert_eq!("GROUP JOIN g1".parse::<Command>(), Ok(Command::Group(GroupAction::Join("g1".to_string()))));
+        assert_eq!(
+            "GROUP CREATE".parse::<Command>(),
+            Ok(Command::Group(GroupAction::Create))
+        );
+        assert_eq!(
+            "group leave".parse::<Command>(),
+            Ok(Command::Group(GroupAction::Leave))
+        );
+        assert_eq!(
+            "GROUP INVITE bob".parse::<Command>(),
+            Ok(Command::Group(GroupAction::Invite("bob".to_string())))
+        );
+        assert_eq!(
+            "GROUP JOIN g1".parse::<Command>(),
+            Ok(Command::Group(GroupAction::Join("g1".to_string())))
+        );
     }
 
     #[test]
     fn rejects_bad_group() {
-        assert_eq!("GROUP".parse::<Command>(), Err(ParseError::MissingArgument("GROUP".to_string())));
-        assert_eq!("GROUP INVITE".parse::<Command>(), Err(ParseError::MissingArgument("INVITE".to_string())));
-        assert_eq!("GROUP JOIN".parse::<Command>(), Err(ParseError::MissingArgument("JOIN".to_string())));
-        assert_eq!("GROUP DANCE".parse::<Command>(), Err(ParseError::InvalidGroupAction("DANCE".to_string())));
-        assert_eq!("GROUP CREATE bob".parse::<Command>(), Err(ParseError::UnexpectedArgument("GROUP".to_string())));
+        assert_eq!(
+            "GROUP".parse::<Command>(),
+            Err(ParseError::MissingArgument("GROUP".to_string()))
+        );
+        assert_eq!(
+            "GROUP INVITE".parse::<Command>(),
+            Err(ParseError::MissingArgument("INVITE".to_string()))
+        );
+        assert_eq!(
+            "GROUP JOIN".parse::<Command>(),
+            Err(ParseError::MissingArgument("JOIN".to_string()))
+        );
+        assert_eq!(
+            "GROUP DANCE".parse::<Command>(),
+            Err(ParseError::InvalidGroupAction("DANCE".to_string()))
+        );
+        assert_eq!(
+            "GROUP CREATE bob".parse::<Command>(),
+            Err(ParseError::UnexpectedArgument("GROUP".to_string()))
+        );
     }
 
     #[test]
@@ -253,6 +333,9 @@ mod tests {
         assert!(at_limit.parse::<Command>().is_ok());
 
         let over_limit = format!("MOVE {}", "A".repeat(MAX_LINE_LEN - 4));
-        assert_eq!(over_limit.parse::<Command>(), Err(ParseError::LineTooLong(MAX_LINE_LEN + 1)));
+        assert_eq!(
+            over_limit.parse::<Command>(),
+            Err(ParseError::LineTooLong(MAX_LINE_LEN + 1))
+        );
     }
 }
