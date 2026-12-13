@@ -1,6 +1,7 @@
 /*
 Comments will describe what the data in the variable represents
 */
+
 use crate::error::ParseError;
 use std::str::FromStr;
 
@@ -40,6 +41,39 @@ pub enum Command {
     Quests,
 }
 
+fn parse_chat(args: &str) -> Result<Command, ParseError> {
+    if args.is_empty() {
+        return Err(ParseError::MissingArgument("CHAT".to_string()));
+    }
+
+    // Get the scope and the message
+    let (scope, msg) = match args.split_once(' ') {
+        Some((scope, msg)) => (scope, msg),
+        None => (args, ""),
+    };
+
+    // Normalize it
+    let scope_upper = scope.to_uppercase();
+
+    match scope_upper.as_str() {
+        // All of them need extra arg <MSG>
+        "GLOBAL" | "GROUP" | "ROOM" => {
+            if msg.is_empty() {
+                return Err(ParseError::MissingArgument("CHAT".to_string()));
+            }
+            if scope_upper == "GLOBAL" {
+                Ok(Command::Chat(ChatScope::Global, msg.to_string()))
+            } else if scope_upper == "GROUP" {
+                Ok(Command::Chat(ChatScope::Group, msg.to_string()))
+            } else {
+                Ok(Command::Chat(ChatScope::Room, msg.to_string()))
+            }
+        }
+        // Unknown Scope
+        _ => Err(ParseError::InvalidScope(scope.to_string())),
+    }
+}
+
 // Command with no argument (LOOK, QUIT, ...): error if 'args' is not empty.
 fn no_args(args: &str, name: &str, cmd: Command) -> Result<Command, ParseError> {
     if args.is_empty() {
@@ -56,12 +90,6 @@ fn one_arg(args: &str, name: &str, build: fn(String) -> Command) -> Result<Comma
     } else {
         Ok(build(args.to_string()))
     }
-}
-
-fn _parse_chat(_args: &str) -> Result<Command, ParseError> {
-    // TODO: add 'parse_chat(args)' for CHAT <SCOPE> <MSG> (scope Global/Room/Group, message kept as typed)
-    // and its "CHAT" arm in 'from_str', then add tests for it.
-    todo!();
 }
 
 // Parses what follows GROUP: "<ACTION> [<TARGET>]", for example "INVITE bob".
@@ -161,6 +189,7 @@ impl FromStr for Command {
             "TALK" => one_arg(args, "TALK", Command::Talk),
             "ATTACK" => one_arg(args, "ATTACK", Command::Attack),
             "QUEST" => one_arg(args, "QUEST", Command::Quest),
+            "CHAT" => parse_chat(args),
             "GROUP" => Ok(Command::Group(parse_group(args)?)),
             _ => Err(ParseError::UnknownCommand(command.to_string())),
         }
@@ -212,20 +241,25 @@ mod tests {
         );
     }
 
+    // A word that is not a command at all: the error keeps the word the client typed.
     #[test]
     fn rejects_unknown_command() {
+        // Plain unknown command.
         assert_eq!(
             "DANCE".parse::<Command>(),
             Err(ParseError::UnknownCommand("DANCE".to_string()))
         );
+        // Only the first word is reported, in the case the client typed it.
         assert_eq!(
             "dance now".parse::<Command>(),
             Err(ParseError::UnknownCommand("dance".to_string()))
         );
     }
 
+    // LOOK, QUIT, WHO... take no argument, so any extra text is an error.
     #[test]
     fn rejects_argument_on_no_arg_commands() {
+        // The error names the command that received the extra argument.
         assert_eq!(
             "LOOK banana".parse::<Command>(),
             Err(ParseError::UnexpectedArgument("LOOK".to_string()))
@@ -240,6 +274,7 @@ mod tests {
         );
     }
 
+    // The commands that take no argument parse fine when used alone.
     #[test]
     fn parses_commands_without_arguments() {
         assert_eq!("QUIT".parse::<Command>(), Ok(Command::Quit));
@@ -249,25 +284,30 @@ mod tests {
         assert_eq!("QUESTS".parse::<Command>(), Ok(Command::Quests));
     }
 
+    // Only the command word is case-insensitive. The argument must stay exactly as typed.
     #[test]
     fn keeps_argument_case_and_spaces() {
-        // The parser must not change what the player wrote.
+        // Multi-word argument: the space and the capital letters are kept.
         assert_eq!(
             "TAKE Healing Potion".parse::<Command>(),
             Ok(Command::Take("Healing Potion".to_string()))
         );
+        // Lower case command word, same argument.
         assert_eq!(
             "take Healing Potion".parse::<Command>(),
             Ok(Command::Take("Healing Potion".to_string()))
         );
+        // A player name keeps its capital letter.
         assert_eq!(
             "CONNECT Alice".parse::<Command>(),
             Ok(Command::Connect("Alice".to_string()))
         );
     }
 
+    // Commands that need an argument fail when it is missing.
     #[test]
     fn rejects_missing_argument() {
+        // The error names the command that is missing its argument.
         assert_eq!(
             "TAKE".parse::<Command>(),
             Err(ParseError::MissingArgument("TAKE".to_string()))
@@ -282,32 +322,40 @@ mod tests {
         );
     }
 
+    // GROUP <ACTION> [<TARGET>]: the four valid actions.
     #[test]
     fn parses_group() {
+        // CREATE and LEAVE take no target.
         assert_eq!(
             "GROUP CREATE".parse::<Command>(),
             Ok(Command::Group(GroupAction::Create))
         );
+        // The action is case-insensitive.
         assert_eq!(
             "group leave".parse::<Command>(),
             Ok(Command::Group(GroupAction::Leave))
         );
+        // INVITE takes a player name.
         assert_eq!(
             "GROUP INVITE bob".parse::<Command>(),
             Ok(Command::Group(GroupAction::Invite("bob".to_string())))
         );
+        // JOIN takes a group id.
         assert_eq!(
             "GROUP JOIN g1".parse::<Command>(),
             Ok(Command::Group(GroupAction::Join("g1".to_string())))
         );
     }
 
+    // GROUP with a missing action, a missing target, an unknown action or an extra target.
     #[test]
     fn rejects_bad_group() {
+        // No action at all.
         assert_eq!(
             "GROUP".parse::<Command>(),
             Err(ParseError::MissingArgument("GROUP".to_string()))
         );
+        // INVITE and JOIN need a target.
         assert_eq!(
             "GROUP INVITE".parse::<Command>(),
             Err(ParseError::MissingArgument("INVITE".to_string()))
@@ -316,26 +364,75 @@ mod tests {
             "GROUP JOIN".parse::<Command>(),
             Err(ParseError::MissingArgument("JOIN".to_string()))
         );
+        // Action that does not exist: the error keeps the word typed.
         assert_eq!(
             "GROUP DANCE".parse::<Command>(),
             Err(ParseError::InvalidGroupAction("DANCE".to_string()))
         );
+        // CREATE must not receive a target.
         assert_eq!(
             "GROUP CREATE bob".parse::<Command>(),
             Err(ParseError::UnexpectedArgument("GROUP".to_string()))
         );
     }
 
+    // The limit is 1024 bytes per line: exactly 1024 passes, 1025 fails.
     #[test]
     fn enforces_line_length_limit() {
         // "MOVE " is 5 bytes, so 1019 more bytes makes exactly 1024.
         let at_limit = format!("MOVE {}", "A".repeat(MAX_LINE_LEN - 5));
         assert!(at_limit.parse::<Command>().is_ok());
 
+        // One byte more than the limit: the error carries the real size.
         let over_limit = format!("MOVE {}", "A".repeat(MAX_LINE_LEN - 4));
         assert_eq!(
             over_limit.parse::<Command>(),
             Err(ParseError::LineTooLong(MAX_LINE_LEN + 1))
+        );
+    }
+
+    #[test]
+    fn parse_chat() {
+        // It keeps inner spaces
+        assert_eq!(
+            "CHAT GLOBAL HELLO   WORLD".parse::<Command>(),
+            Ok(Command::Chat(
+                ChatScope::Global,
+                "HELLO   WORLD".to_string()
+            ))
+        );
+        // Accepts everything lower case
+        assert_eq!(
+            "chat room hi".parse::<Command>(),
+            Ok(Command::Chat(ChatScope::Room, "hi".to_string()))
+        );
+        assert_eq!(
+            "CHAT GROUP go north".parse::<Command>(),
+            Ok(Command::Chat(ChatScope::Group, "go north".to_string()))
+        );
+        assert_eq!(
+            "CHAT\n‍💼🧑‍💼\n\n\n".parse::<Command>(),
+            Err(ParseError::NonPrintableCharacter)
+        );
+    }
+
+    // CHAT <SCOPE> <MSG> with a missing scope, a missing message or an unknown scope.
+    #[test]
+    fn rejects_bad_chat() {
+        // No scope and no message.
+        assert_eq!(
+            "CHAT".parse::<Command>(),
+            Err(ParseError::MissingArgument("CHAT".to_string()))
+        );
+        // Valid scope, but nothing to say.
+        assert_eq!(
+            "CHAT GLOBAL".parse::<Command>(),
+            Err(ParseError::MissingArgument("CHAT".to_string()))
+        );
+        // Scope that does not exist: the error keeps the word typed.
+        assert_eq!(
+            "CHAT EVERYONE hi".parse::<Command>(),
+            Err(ParseError::InvalidScope("EVERYONE".to_string()))
         );
     }
 }
