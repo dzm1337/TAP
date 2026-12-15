@@ -147,6 +147,7 @@ fn parse_group(args: &str) -> Result<GroupAction, ParseError> {
 // DANCE\n (ParseError::UnknownCommand)
 impl FromStr for Command {
     type Err = ParseError;
+
     fn from_str(s: &str) -> Result<Self, ParseError> {
         let s_len: usize = s.len();
         if s_len > MAX_LINE_LEN {
@@ -228,7 +229,7 @@ mod tests {
             Ok(Command::Move("NORTH".to_string()))
         );
         assert_eq!(
-            "MOVE SOUTH\n\n\n\n\r".parse::<Command>(),
+            "\n\nMOVE SOUTH\n\n\n\n\r".parse::<Command>(),
             Ok(Command::Move("SOUTH".to_string()))
         );
         assert_eq!(
