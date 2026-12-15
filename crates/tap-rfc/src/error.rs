@@ -75,3 +75,20 @@ impl ProtocolError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_exit() {
+        assert_eq!(ProtocolError::NoExit.code(), 301);
+        assert_eq!(ProtocolError::NoExit.name(), "NO_EXIT");
+    }
+
+    #[test]
+    fn name_in_use() {
+        assert_eq!(ProtocolError::NameInUse.code(), 201);
+        assert_eq!(ProtocolError::NameInUse.name(), "NAME_IN_USE");
+    }
+}
