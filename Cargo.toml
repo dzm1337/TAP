@@ -1,6 +1,9 @@
-[package]
-name = "TAP"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
+[workspace]
+members = [
+ "crates/tap-core",
+ "crates/tap-rfc",
+ "crates/tap-server",
+ "crates/tap-gui",
+ "crates/tap-cli"
+]
+resolver = "3"
