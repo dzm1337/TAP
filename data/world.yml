@@ -1,0 +1,68 @@
+world:
+  locations:
+    start:
+      name: "Starting area"
+      description: "Starting area where you choose your class"
+      exits:
+        north: "plaza"
+      spawns:
+        - npc_type: "grandpa"
+          count: 1
+    plaza:
+      name: "Main plaza"
+      description: "Grand plaza, the main connection point of Oak Town"
+      exits:
+        north: "path-forest-oak"
+        east: "home"
+        south: "start"
+        west: "lab"
+      spawns:
+        - npc_type: "friend"
+          count: 1
+    lab:
+      name: "Laboratory"
+      description: "Professor Grants laboratory"
+      exits:
+        east: "plaza"
+      spawns:
+        - npc_type: "Professor Grant"
+          count: 1
+    home:
+      name: "Home"
+      description: "A pleasant home for you to rest"
+      exits:
+        west: "plaza"
+      spawns:
+        - npc_type: "Mother"
+          count: 1
+        - npc_type: "Father"
+          count: 1
+    path-forest-oak:
+      name: "Forest path"
+      description: "Path to the forest north of Oak Town"
+      exits:
+        north: "forest-oak-main"
+        east: "daggers-pub"
+        south: "plaza"
+    daggers-pub:
+      name: "Daggers pub"
+      description: "A friendly pub to drink beer and wine"
+      exits:
+        west: "path-forest-oak"
+      spawns:
+        - npc_type: "bartender"
+          count: 1
+    forest-oak-main:
+      name: "Forest main"
+      description: "The start of the forest"
+      exits:
+        south: "path-forest-oak"
+        north: "forest-oak-1"
+        east: "forest-oak-2"
+        west: "forest-oak-3"
+      spawns:
+        - npc_type: "Goblin"
+          count: 1
+items:
+
+npcs:
