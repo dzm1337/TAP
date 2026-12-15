@@ -23,3 +23,55 @@ pub enum ParseError {
     #[error("line contains a non-printable character")]
     NonPrintableCharacter, // 0->31 / 127 ascii and utf8 invalid chars use char::is_control
 }
+
+// It does not derive from Error because does not send any messages only codes
+#[derive(Debug, PartialEq, Clone)]
+pub enum ProtocolError {
+    NameInUse,          // 201
+    NoExit,             // 301
+    NotInGroup,         // 401
+    AlreadyInGroup,     // 402
+    ItemNotFound,       // 404
+    ItemNotInInventory, // 404
+    NpcNotFound,        // 404
+    NpcNotHostile,      // 405
+    NoQuestAvailable,   // 406
+    ConnectionFailed,   // 900
+    SendFailed,         // 901
+    BadRequest,         // not in the RFC (malformed line) i'll choose 400 like the default one
+}
+
+impl ProtocolError {
+    pub fn code(&self) -> u16 {
+        match self {
+            ProtocolError::NameInUse => 201,
+            ProtocolError::NoExit => 301,
+            ProtocolError::NotInGroup => 401,
+            ProtocolError::AlreadyInGroup => 402,
+            ProtocolError::ItemNotFound
+            | ProtocolError::ItemNotInInventory
+            | ProtocolError::NpcNotFound => 404,
+            ProtocolError::NpcNotHostile => 405,
+            ProtocolError::NoQuestAvailable => 406,
+            ProtocolError::ConnectionFailed => 900,
+            ProtocolError::SendFailed => 901,
+            ProtocolError::BadRequest => 400,
+        }
+    }
+    pub fn name(&self) -> &'static str {
+        match self {
+            ProtocolError::NameInUse => "NAME_IN_USE",
+            ProtocolError::NoExit => "NO_EXIT",
+            ProtocolError::NotInGroup => "NOT_IN_GROUP",
+            ProtocolError::AlreadyInGroup => "ALREADY_IN_GROUP",
+            ProtocolError::ItemNotFound => "ITEM_NOT_FOUND",
+            ProtocolError::ItemNotInInventory => "ITEM_NOT_IN_INVENTORY",
+            ProtocolError::NpcNotFound => "NPC_NOT_FOUND",
+            ProtocolError::NpcNotHostile => "NPC_NOT_HOSTILE",
+            ProtocolError::NoQuestAvailable => "NO_QUEST_AVAILABLE",
+            ProtocolError::ConnectionFailed => "CONNECTION_FAILED",
+            ProtocolError::SendFailed => "SEND_FAILED",
+            ProtocolError::BadRequest => "BAD_REQUEST",
+        }
+    }
+}
