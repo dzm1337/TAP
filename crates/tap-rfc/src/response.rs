@@ -25,7 +25,13 @@ mod test {
     #[test]
     fn response_test() {
         assert_eq!(Response::Ok(None).to_line(), "OK".to_string());
-        assert_eq!(Response::to_line(&Response::Ok(Some("connected".to_string()))), "OK connected".to_string());
-        assert_eq!(Response::to_line(&Response::Err(ProtocolError::NameInUse)), "ERR 201 NAME_IN_USE");
+        assert_eq!(
+            Response::to_line(&Response::Ok(Some("connected".to_string()))),
+            "OK connected".to_string()
+        );
+        assert_eq!(
+            Response::to_line(&Response::Err(ProtocolError::NameInUse)),
+            "ERR 201 NAME_IN_USE"
+        );
     }
 }

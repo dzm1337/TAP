@@ -39,6 +39,9 @@ pub enum ProtocolError {
     ConnectionFailed,   // 900
     SendFailed,         // 901
     BadRequest,         // not in the RFC (malformed line) i'll choose 400 like the default one
+    DefendLimit,        // > 2 per 5 sliding window 407
+    NotInCombat,        // Try to use flee / defend but not in combat 408
+    InCombat,           // 409 can not MOVE/FLEE while in battle
 }
 
 impl ProtocolError {
@@ -56,6 +59,9 @@ impl ProtocolError {
             ProtocolError::ConnectionFailed => 900,
             ProtocolError::SendFailed => 901,
             ProtocolError::BadRequest => 400,
+            ProtocolError::DefendLimit => 407,
+            ProtocolError::NotInCombat => 408,
+            ProtocolError::InCombat => 409,
         }
     }
     pub fn name(&self) -> &'static str {
@@ -72,7 +78,18 @@ impl ProtocolError {
             ProtocolError::ConnectionFailed => "CONNECTION_FAILED",
             ProtocolError::SendFailed => "SEND_FAILED",
             ProtocolError::BadRequest => "BAD_REQUEST",
+            ProtocolError::DefendLimit => "DEFEND_LIMIT",
+            ProtocolError::NotInCombat => "NOT_IN_COMBAT",
+            ProtocolError::InCombat => "IN_COMBAT",
         }
+    }
+}
+
+// Do not leak the ParseError text to the client
+// The server uses it with ?
+impl From<ParseError> for ProtocolError {
+    fn from(_error: ParseError) -> Self {
+        ProtocolError::BadRequest
     }
 }
 
@@ -90,5 +107,14 @@ mod tests {
     fn name_in_use() {
         assert_eq!(ProtocolError::NameInUse.code(), 201);
         assert_eq!(ProtocolError::NameInUse.name(), "NAME_IN_USE");
+    }
+
+    #[test]
+    fn parse_error_becomes_bad_request() {
+        let protocol_error: ProtocolError = ParseError::UnknownCommand("DANCE".to_string()).into();
+
+        assert_eq!(protocol_error, ProtocolError::BadRequest);
+        assert_eq!(protocol_error.code(), 400);
+        assert_eq!(protocol_error.name(), "BAD_REQUEST");
     }
 }

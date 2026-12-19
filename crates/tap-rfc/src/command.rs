@@ -33,6 +33,9 @@ pub enum Command {
     Attack(String),          // ATTACK <npc>
     Quest(String),           // QUEST <npc>
     Chat(ChatScope, String), // CHAT <SCOPE> <MSG>
+    UseItem(String),         // USE_ITEM <item>
+    Defend,
+    Flee,
     Look,
     Quit,
     Inventory,
@@ -183,6 +186,8 @@ impl FromStr for Command {
             "STATUS" => no_args(args, "STATUS", Command::Status),
             "WHO" => no_args(args, "WHO", Command::Who),
             "QUESTS" => no_args(args, "QUESTS", Command::Quests),
+            "DEFEND" => no_args(args, "DEFEND", Command::Defend),
+            "FLEE" => no_args(args, "FLEE", Command::Flee),
             "CONNECT" => one_arg(args, "CONNECT", Command::Connect),
             "MOVE" => one_arg(args, "MOVE", Command::Move),
             "TAKE" => one_arg(args, "TAKE", Command::Take),
@@ -190,6 +195,7 @@ impl FromStr for Command {
             "TALK" => one_arg(args, "TALK", Command::Talk),
             "ATTACK" => one_arg(args, "ATTACK", Command::Attack),
             "QUEST" => one_arg(args, "QUEST", Command::Quest),
+            "USE_ITEM" => one_arg(args, "USE_ITEM", Command::UseItem),
             "CHAT" => parse_chat(args),
             "GROUP" => Ok(Command::Group(parse_group(args)?)),
             _ => Err(ParseError::UnknownCommand(command.to_string())),
@@ -200,6 +206,24 @@ impl FromStr for Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_defend_flee_and_use_item() {
+        assert_eq!("DEFEND".parse::<Command>(), Ok(Command::Defend));
+        assert_eq!("FLEE".parse::<Command>(), Ok(Command::Flee));
+        assert_eq!(
+            "DEFEND now".parse::<Command>(),
+            Err(ParseError::UnexpectedArgument("DEFEND".to_string()))
+        );
+        assert_eq!(
+            "USE_ITEM".parse::<Command>(),
+            Err(ParseError::MissingArgument("USE_ITEM".to_string()))
+        );
+        assert_eq!(
+            "USE_ITEM Healing Potion".parse::<Command>(),
+            Ok(Command::UseItem("Healing Potion".to_string()))
+        );
+    }
 
     #[test]
     fn parse_look() {
